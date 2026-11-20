@@ -7,6 +7,10 @@ import openvino as ov
 from ultralytics.utils import SETTINGS
 
 ROOT = Path(__file__).resolve().parent.parent
+from devices import require  # 이 PC에 NPU가 없으면 안내만 하고 끝낸다
+
+require("NPU", "CPU와 NPU의 층별 출력을 비교하는 진단")
+
 core = ov.Core()
 IMG_DIR = Path(SETTINGS["datasets_dir"]) / "coco128" / "images" / "train2017"
 NUM_PROBES = 40  # 관측 지점 개수 (모델 전체에 고르게 분포)

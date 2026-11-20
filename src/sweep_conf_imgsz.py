@@ -22,7 +22,10 @@ import openvino as ov
 import scipy.io as sio
 from ultralytics import YOLO
 
+from devices import has, ultra_device  # 이 PC에 없는 장치는 CPU로 바꿔 준다
+
 ROOT = Path(__file__).resolve().parent.parent  # 프로젝트 맨 위 폴더 (어디서 실행해도 같은 기준)
+ULTRA_DEV = ultra_device("GPU")  # 내장 그래픽이 있으면 'intel:gpu', 없으면 'intel:cpu'
 MODELS = ROOT / "models"
 MALL = ROOT / "data" / "mall" / "mall_dataset"
 
@@ -72,7 +75,7 @@ def evaluate(size, name):
     model = YOLO(str(prepare(size, name)), task="detect")
     dets = []
     for f in files:
-        r = model.predict(str(f), device="intel:gpu", imgsz=size, conf=MIN_CONF,
+        r = model.predict(str(f), device=ULTRA_DEV, imgsz=size, conf=MIN_CONF,
                           classes=[0], verbose=False)[0]
         dets.append((r.boxes.xyxy.cpu().numpy(), r.boxes.conf.cpu().numpy()))
     res = {}
@@ -107,8 +110,8 @@ def speed(size):
     x = np.random.rand(1, 3, size, size).astype(np.float32)  # 임의 입력 (계산 시간은 내용과 무관)
     core = ov.Core()
     res = {}
-    for dev in ["CPU", "GPU"]:
-        comps = {n: core.compile_model(str(next(model_dir(size, n).glob("*.xml"))), dev,
+    for dev in [d for d in ["CPU", "GPU"] if has(d)]:  # 이 PC에 있는 장치만 잰다
+        comps ={n: core.compile_model(str(next(model_dir(size, n).glob("*.xml"))), dev,
                                        {"PERFORMANCE_HINT": "LATENCY"}) for n in ["n", "s"]}
         for c in comps.values():
             for _ in range(10):
@@ -131,7 +134,7 @@ def speed(size):
 
 
 if __name__ == "__main__":
-    result = {"note": "Mall 2000장, OpenVINO FP16, intel:gpu, classes=[0]. 정밀도/재현율은 머리 위치 근사치.",
+    result = {"note": f"Mall 2000장, OpenVINO FP16, {ULTRA_DEV}, classes=[0]. 정밀도/재현율은 머리 위치 근사치.",
               "imgsz": {}}
     for size in SIZES:
         entry = {"size_mb": {n: folder_mb(prepare(size, n)) for n in ["n", "s"]},

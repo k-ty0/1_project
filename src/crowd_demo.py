@@ -37,6 +37,10 @@ p.add_argument("--high", type=int, default=17)  # 이 값 초과면 '혼잡', �
 p.add_argument("--conf", type=float, default=0.35)  # 이 확신도 미만의 탐지는 버림
 args = p.parse_args()
 
+from devices import ultra_device  # 이 PC에 없는 장치(예: 내장 그래픽)를 골랐으면 CPU로 바꿔 준다
+
+args.device = ultra_device(args.device)
+
 def optimized_model_path():
     """최적화 모델 폴더. 입력 640 은 INT8 모델, 그 외(예: 1280)는 FP16 모델 (없으면 변환해서 만든다)."""
     if args.imgsz == 640:

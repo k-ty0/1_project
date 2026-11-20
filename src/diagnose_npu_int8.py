@@ -8,6 +8,10 @@ from ultralytics.utils import SETTINGS
 
 ROOT = Path(__file__).resolve().parent.parent  # 프로젝트 폴더
 
+from devices import require  # 이 PC에 NPU가 없으면 안내만 하고 끝낸다
+
+require("NPU", "NPU에서 INT8 출력이 어긋나는 것을 조사하는 진단")
+
 core = ov.Core()
 M = str(ROOT / "models" / "yolo11n_{}_openvino_model" / "yolo11n.xml")
 imgs = sorted((Path(SETTINGS["datasets_dir"]) / "coco128" / "images" / "train2017").glob("*.jpg"))[:30]  # coco128 사진 30장

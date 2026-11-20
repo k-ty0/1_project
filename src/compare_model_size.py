@@ -17,7 +17,10 @@ import openvino as ov
 import scipy.io as sio
 from ultralytics import YOLO
 
+from devices import has, ultra_device  # 이 PC에 없는 장치는 CPU로 바꿔 준다
+
 ROOT = Path(__file__).resolve().parent.parent  # 프로젝트 맨 위 폴더
+ULTRA_DEV = ultra_device("GPU")  # 내장 그래픽이 있으면 'intel:gpu', 없으면 'intel:cpu'
 MODELS = ROOT / "models"
 FRAMES = ROOT / "data" / "mall" / "mall_dataset" / "frames"
 GT_FILE = ROOT / "data" / "mall" / "mall_dataset" / "mall_gt.mat"
@@ -50,7 +53,7 @@ def count_people(name, files, conf):
     model = YOLO(str(MODEL_DIRS[name]), task="detect")
     counts = []
     for f in files:
-        r = model.predict(str(f), device="intel:gpu", imgsz=640, conf=conf,
+        r = model.predict(str(f), device=ULTRA_DEV, imgsz=640, conf=conf,
                           classes=[0], verbose=False)[0]
         counts.append(len(r.boxes))
     return np.array(counts, dtype=float)
@@ -79,7 +82,7 @@ def speed():
     x = np.random.rand(1, 3, 640, 640).astype(np.float32)
     core = ov.Core()
     res = {}
-    for dev in ["CPU", "GPU"]:
+    for dev in [d for d in ["CPU", "GPU"] if has(d)]:  # 이 PC에 있는 장치만 잰다
         runs = {}
         for name, d in MODEL_DIRS.items():
             xml = next(d.glob("*.xml"))
@@ -106,7 +109,7 @@ def speed():
 
 if __name__ == "__main__":
     prepare_yolo11s()
-    result = {"settings": {"imgsz": 640, "device_accuracy": "intel:gpu", "classes": [0],
+    result = {"settings": {"imgsz": 640, "device_accuracy": ULTRA_DEV, "classes": [0],
                            "rounds": ROUNDS, "iters": ITERS, "precision": "FP16"},
               "size_mb": {n: folder_mb(d) for n, d in MODEL_DIRS.items()},
               "speed": speed(),

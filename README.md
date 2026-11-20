@@ -227,6 +227,8 @@ NPU에서만 INT8 모델의 정확도가 0.285로 떨어졌습니다. 압축 방
 
 ## 실행 방법
 
+다른 PC에서 실행한다면 [다른 PC에서 실행하기](docs/run-on-another-pc.md)를 먼저 보세요. (내장 그래픽·NPU가 없는 PC에서는 CPU로 대신 실행하며, 안내 문서에 시험한 것과 못 한 것을 구분해 두었습니다.)
+
 ```powershell
 # 0) 환경 준비 (Python 3.12 에서 확인, 가상환경 안에서 실행 권장)
 pip install -r requirements.txt

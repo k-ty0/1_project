@@ -9,10 +9,15 @@ ROOT = Path(__file__).resolve().parent.parent  # 프로젝트 폴더
 core = ov.Core()
 x = np.random.rand(1, 3, 640, 640).astype(np.float32)
 xml = str(ROOT / "models" / "yolo11n_fp32_openvino_model" / "yolo11n.xml")
-print("GPU name:", core.get_property("GPU", "FULL_DEVICE_NAME"))
-print("NPU name:", core.get_property("NPU", "FULL_DEVICE_NAME"))
-print("GPU supported precisions:", core.get_property("GPU", "OPTIMIZATION_CAPABILITIES"))
-print("NPU supported precisions:", core.get_property("NPU", "OPTIMIZATION_CAPABILITIES"))
+from devices import available, has  # 이 PC에 없는 장치는 건너뛴다
+
+print("이 PC에서 인식된 장치:", available())
+for d in ("GPU", "NPU"):
+    if has(d):
+        print(f"{d} name:", core.get_property(d, "FULL_DEVICE_NAME"))
+        print(f"{d} supported precisions:", core.get_property(d, "OPTIMIZATION_CAPABILITIES"))
+    else:
+        print(f"{d}: 이 PC에는 없어서 건너뜁니다.")
 
 def bench(dev, hint):
     cfg = {"PERFORMANCE_HINT": "LATENCY"}
@@ -29,7 +34,7 @@ def bench(dev, hint):
         meds.append(statistics.median(ts))
     return statistics.mean(meds), statistics.stdev(meds)
 
-for dev in ["GPU", "NPU"]:
+for dev in [d for d in ["GPU", "NPU"] if has(d)]:
     for hint in [None, "f16", "f32"]:
         try:
             m, s = bench(dev, hint)

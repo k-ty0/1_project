@@ -28,7 +28,10 @@ gt = np.array([gt_count(p) for p in images])
 print(f"사진 {len(images)}장, 정답 인원 평균 {gt.mean():.1f}명 (최소 {gt.min()}, 최대 {gt.max()})")
 
 # 비교할 모델: (이름, 경로, 장치)
-models = [("YOLO11n OpenVINO FP16 (내장 그래픽)", ROOT / "models" / "yolo11n_fp16_openvino_model", "intel:gpu")]
+from devices import ultra_device  # 이 PC에 내장 그래픽이 없으면 CPU로 바꿔 준다
+
+DEV = ultra_device("GPU")  # 'intel:gpu' 또는 'intel:cpu'
+models = [(f"YOLO11n OpenVINO FP16 ({DEV})", ROOT / "models" / "yolo11n_fp16_openvino_model", DEV)]
 results = []
 for name, path, dev in models:
     model = YOLO(str(path), task="detect")
