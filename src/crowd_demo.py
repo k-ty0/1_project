@@ -1,4 +1,10 @@
-"""사람 수 세기 + 혼잡도 알림 데모: PyTorch 원본 vs OpenVINO INT8 나란히 비교 영상 만들기."""
+"""사람 수 세기 + 혼잡도 알림 데모: PyTorch 원본 vs OpenVINO INT8 나란히 비교.
+
+사용 예:
+  사진 폴더(Mall 데이터셋)로 비교 영상 만들기 : python src/crowd_demo.py --out outputs/crowd_demo.mp4
+  웹캠으로 비교하며 보기(q 키로 종료)          : python src/crowd_demo.py --source webcam --show --beep --low 2 --high 4
+  웹캠 실시간 모드(최적화 모델만, 가장 빠름)   : python src/crowd_demo.py --source webcam --show --beep --fast --low 2 --high 4
+"""
 import argparse
 import time
 from collections import deque
@@ -11,12 +17,17 @@ ROOT = Path(__file__).resolve().parent.parent
 MODELS = ROOT / "models"
 
 p = argparse.ArgumentParser()
-p.add_argument("--frames", default=str(ROOT / "data/mall/mall_dataset/frames"))  # 사진 폴더
-p.add_argument("--out", default=str(ROOT / "outputs/crowd_demo.mp4"))  # 저장할 영상
-p.add_argument("--device", default="intel:gpu")  # 최적화 모델을 돌릴 장치 (intel:cpu / intel:gpu / intel:npu)
-p.add_argument("--limit", type=int, default=0)  # 앞에서 몇 장만 쓸지 (0이면 전부)
-p.add_argument("--low", type=int, default=20)  # 이 값 미만이면 '여유'
-p.add_argument("--high", type=int, default=30)  # 이 값 초과면 '혼잡', 그 사이는 '보통'
+p.add_argument("--source", choices=["frames", "webcam"], default="frames")  # 입력: 사진 폴더 또는 웹캠
+p.add_argument("--frames", default=str(ROOT / "data/mall/mall_dataset/frames"))  # 사진 폴더 (source=frames 일 때)
+p.add_argument("--camera", type=int, default=0)  # 웹캠 번호 (source=webcam 일 때)
+p.add_argument("--out", default=None)  # 결과 영상을 저장할 경로. 안 주면 저장하지 않는다 (카메라 영상 보호)
+p.add_argument("--show", action="store_true")  # 화면 창으로 실시간 표시 (q 키로 종료)
+p.add_argument("--beep", action="store_true")  # 혼잡 단계로 바뀔 때 경고음 (Windows)
+p.add_argument("--device", default="intel:gpu")  # 최적화 모델 장치 (intel:cpu / intel:gpu). INT8 은 NPU 에서 정확도가 떨어져 권장하지 않음
+p.add_argument("--fast", action="store_true")  # 최적화 모델만 돌리는 실시간 모드 (원본과 비교하지 않음)
+p.add_argument("--limit", type=int, default=0)  # 앞에서 몇 프레임만 쓸지 (0이면 전부)
+p.add_argument("--low", type=int, default=14)  # 이 값 미만이면 '여유' (기본값은 Mall 영상에 맞춘 값, 웹캠은 직접 지정)
+p.add_argument("--high", type=int, default=17)  # 이 값 초과면 '혼잡', 그 사이는 '보통'
 p.add_argument("--conf", type=float, default=0.35)  # 이 확신도 미만의 탐지는 버림
 args = p.parse_args()
 
@@ -26,6 +37,9 @@ panels = [
     (f"OpenVINO INT8 ({args.device.split(':')[-1].upper()})",
      YOLO(str(MODELS / "yolo11n_int8_openvino_model"), task="detect"), args.device),
 ]
+
+if args.fast:
+    panels = panels[1:]  # 원본은 빼고 최적화 모델만 남긴다
 
 # 혼잡도 단계: (이름, 색상 BGR)
 LEVELS = {"RELAXED": (0, 180, 0), "NORMAL": (0, 200, 220), "CROWDED": (0, 0, 220)}
@@ -54,32 +68,81 @@ def draw(frame, title, people_boxes, ms_history):
     return frame, n
 
 
-files = sorted(Path(args.frames).glob("*.jpg"))
-if args.limit:
-    files = files[: args.limit]
-Path(args.out).parent.mkdir(parents=True, exist_ok=True)
+def frame_source():
+    """프레임을 하나씩 내보낸다: 사진 폴더(영상처럼 이어서) 또는 웹캠."""
+    if args.source == "webcam":
+        cap = cv2.VideoCapture(args.camera, cv2.CAP_DSHOW)
+        if not cap.isOpened():
+            raise SystemExit("웹캠을 열 수 없습니다. 다른 프로그램이 카메라를 쓰고 있는지 확인하세요.")
+        try:
+            while True:
+                ok, frame = cap.read()
+                if not ok:
+                    break
+                yield frame
+        finally:
+            cap.release()  # 카메라를 반드시 놓아준다
+    else:
+        for f in sorted(Path(args.frames).glob("*.jpg")):
+            yield cv2.imread(str(f))
+
+
+def beep():
+    """혼잡 경고음 (Windows 에서만 동작, 아니면 조용히 건너뛴다)"""
+    try:
+        import winsound
+        winsound.Beep(1000, 250)
+    except Exception:
+        pass
+
+
+if args.out:
+    Path(args.out).parent.mkdir(parents=True, exist_ok=True)
 writer = None
 hist = [deque(maxlen=15) for _ in panels]  # 패널별 최근 15프레임의 처리 시간
 counts = [[] for _ in panels]
+prev_level = None
+t_start = time.perf_counter()
+n_frames = 0
 
-for i, f in enumerate(files):
+for i, frame in enumerate(frame_source()):
+    if args.limit and i >= args.limit:
+        break
     tiles = []
     for k, (title, model, dev) in enumerate(panels):
-        img = cv2.imread(str(f))
+        img = frame.copy()  # 두 모델이 서로의 그림에 영향을 주지 않게 복사본을 쓴다
         r = model.predict(img, device=dev, imgsz=640, conf=args.conf, classes=[0], verbose=False)[0]  # classes=[0]: 사람만
         hist[k].append(r.speed["preprocess"] + r.speed["inference"] + r.speed["postprocess"])  # 전체 처리 시간(ms)
         tile, n = draw(img, title, r.boxes.xyxy.cpu().numpy(), hist[k])
         counts[k].append(n)
         tiles.append(tile)
+    n_frames += 1
+    # 경고음: 최적화 모델(맨 오른쪽)의 혼잡도가 '혼잡'으로 바뀌는 순간에만 한 번
+    lv = level_of(counts[-1][-1])
+    if args.beep and lv == "CROWDED" and prev_level != "CROWDED":
+        beep()
+    prev_level = lv
     both = cv2.hconcat(tiles)  # 왼쪽 + 오른쪽 이어 붙이기
-    if writer is None:
-        writer = cv2.VideoWriter(args.out, cv2.VideoWriter_fourcc(*"mp4v"), 10, (both.shape[1], both.shape[0]))
-    writer.write(both)
+    if args.out:
+        if writer is None:
+            writer = cv2.VideoWriter(args.out, cv2.VideoWriter_fourcc(*"mp4v"), 10, (both.shape[1], both.shape[0]))
+        writer.write(both)
+    if args.show:
+        cv2.imshow("crowd demo (q = quit)", both)
+        if cv2.waitKey(1) & 0xFF == ord("q"):
+            break
     if i % 100 == 0:
-        print(f"{i}/{len(files)} 프레임 처리", flush=True)
+        print(f"{i} 프레임 처리", flush=True)
 
-writer.release()
+if writer:
+    writer.release()
+if args.show:
+    cv2.destroyAllWindows()
+elapsed = time.perf_counter() - t_start
 for k, (title, _, _) in enumerate(panels):
     c = counts[k]
-    print(f"[{title}] 사람 수 평균 {sum(c)/len(c):.1f} / 최소 {min(c)} / 최대 {max(c)}")
-print("저장:", args.out)
+    if c:
+        print(f"[{title}] 사람 수 평균 {sum(c)/len(c):.1f} / 최소 {min(c)} / 최대 {max(c)}")
+print(f"처리 {n_frames}프레임, 전체 {elapsed:.1f}초 (두 모델을 모두 돌린 속도 {n_frames/max(elapsed,1e-9):.1f}프레임/초)")
+if args.out:
+    print("저장:", args.out)

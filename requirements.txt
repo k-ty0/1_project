@@ -1,0 +1,7 @@
+# 이 프로젝트가 직접 사용하는 라이브러리 (개발 때 쓴 정확한 버전)
+# 설치: pip install -r requirements.txt   (Python 3.12 에서 확인함)
+# torch, numpy, opencv-python 등은 ultralytics 가 함께 설치한다.
+ultralytics==8.4.216   # YOLO 모델 받기·변환·정확도 측정
+openvino==2026.4.1     # 인텔 칩에서 AI를 빠르게 돌리는 도구
+nncf==3.4.0            # INT8 압축 도구
+matplotlib==3.11.2     # 그래프 그리기
