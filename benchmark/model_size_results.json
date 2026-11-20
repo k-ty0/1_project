@@ -1,0 +1,92 @@
+{
+  "settings": {
+    "imgsz": 640,
+    "device_accuracy": "intel:gpu",
+    "classes": [
+      0
+    ],
+    "rounds": 5,
+    "iters": 60,
+    "precision": "FP16"
+  },
+  "size_mb": {
+    "YOLO11n": 5.7,
+    "YOLO11s": 19.4
+  },
+  "speed": {
+    "YOLO11n_CPU": {
+      "mean_ms": 15.89,
+      "std_ms": 0.38,
+      "fps": 62.9,
+      "round_medians_ms": [
+        15.58,
+        15.83,
+        15.8,
+        15.72,
+        16.54
+      ]
+    },
+    "YOLO11s_CPU": {
+      "mean_ms": 39.03,
+      "std_ms": 0.64,
+      "fps": 25.6,
+      "round_medians_ms": [
+        38.35,
+        39.0,
+        38.66,
+        40.04,
+        39.1
+      ]
+    },
+    "YOLO11n_GPU": {
+      "mean_ms": 5.54,
+      "std_ms": 0.44,
+      "fps": 180.4,
+      "round_medians_ms": [
+        6.2,
+        5.77,
+        5.17,
+        5.15,
+        5.43
+      ]
+    },
+    "YOLO11s_GPU": {
+      "mean_ms": 9.2,
+      "std_ms": 0.56,
+      "fps": 108.7,
+      "round_medians_ms": [
+        10.15,
+        8.82,
+        8.81,
+        9.0,
+        9.22
+      ]
+    }
+  },
+  "accuracy": {
+    "YOLO11n_conf0.25": {
+      "detected_mean": 17.82,
+      "gt_mean": 31.16,
+      "mae": 13.33,
+      "corr": 0.8119
+    },
+    "YOLO11n_conf0.35": {
+      "detected_mean": 15.85,
+      "gt_mean": 31.16,
+      "mae": 15.31,
+      "corr": 0.7417
+    },
+    "YOLO11s_conf0.25": {
+      "detected_mean": 17.05,
+      "gt_mean": 31.16,
+      "mae": 14.11,
+      "corr": 0.6936
+    },
+    "YOLO11s_conf0.35": {
+      "detected_mean": 14.91,
+      "gt_mean": 31.16,
+      "mae": 16.25,
+      "corr": 0.5473
+    }
+  }
+}

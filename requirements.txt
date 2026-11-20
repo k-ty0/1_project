@@ -5,3 +5,4 @@ ultralytics==8.4.216   # YOLO 모델 받기·변환·정확도 측정
 openvino==2026.4.1     # 인텔 칩에서 AI를 빠르게 돌리는 도구
 nncf==3.4.0            # INT8 압축 도구
 matplotlib==3.11.2     # 그래프 그리기
+scipy==1.18.1          # 데이터셋 정답 파일(.mat) 읽기
