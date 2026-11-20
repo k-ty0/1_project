@@ -1,0 +1,203 @@
+{
+  "note": "Mall 2000장 전체, OpenVINO FP16, intel:gpu, classes=[0]. 정밀도/재현율은 머리 위치가 박스 안에 들어오면 맞게 센 것으로 보는 근사치.",
+  "imgsz640_conf_sweep": {
+    "YOLO11n_conf0.05": {
+      "detected_mean": 29.12,
+      "mae": 3.94,
+      "corr": 0.7604,
+      "precision": 0.724,
+      "recall": 0.677
+    },
+    "YOLO11n_conf0.1": {
+      "detected_mean": 23.14,
+      "mae": 8.04,
+      "corr": 0.8198,
+      "precision": 0.846,
+      "recall": 0.628
+    },
+    "YOLO11n_conf0.15": {
+      "detected_mean": 20.57,
+      "mae": 10.59,
+      "corr": 0.8386,
+      "precision": 0.9,
+      "recall": 0.594
+    },
+    "YOLO11n_conf0.2": {
+      "detected_mean": 19.01,
+      "mae": 12.15,
+      "corr": 0.8351,
+      "precision": 0.928,
+      "recall": 0.566
+    },
+    "YOLO11n_conf0.25": {
+      "detected_mean": 17.83,
+      "mae": 13.33,
+      "corr": 0.8119,
+      "precision": 0.945,
+      "recall": 0.541
+    },
+    "YOLO11n_conf0.35": {
+      "detected_mean": 15.85,
+      "mae": 15.31,
+      "corr": 0.7417,
+      "precision": 0.962,
+      "recall": 0.489
+    },
+    "YOLO11s_conf0.05": {
+      "detected_mean": 25.54,
+      "mae": 5.99,
+      "corr": 0.7728,
+      "precision": 0.819,
+      "recall": 0.671
+    },
+    "YOLO11s_conf0.1": {
+      "detected_mean": 21.62,
+      "mae": 9.54,
+      "corr": 0.8254,
+      "precision": 0.898,
+      "recall": 0.623
+    },
+    "YOLO11s_conf0.15": {
+      "detected_mean": 19.64,
+      "mae": 11.52,
+      "corr": 0.805,
+      "precision": 0.93,
+      "recall": 0.586
+    },
+    "YOLO11s_conf0.2": {
+      "detected_mean": 18.24,
+      "mae": 12.91,
+      "corr": 0.7555,
+      "precision": 0.948,
+      "recall": 0.555
+    },
+    "YOLO11s_conf0.25": {
+      "detected_mean": 17.05,
+      "mae": 14.11,
+      "corr": 0.694,
+      "precision": 0.958,
+      "recall": 0.524
+    },
+    "YOLO11s_conf0.35": {
+      "detected_mean": 14.91,
+      "mae": 16.25,
+      "corr": 0.5473,
+      "precision": 0.969,
+      "recall": 0.464
+    }
+  },
+  "imgsz1280": {
+    "size_mb": {
+      "n": 5.9,
+      "s": 19.5
+    },
+    "speed_ms": {
+      "YOLO11n_CPU": {
+        "mean_ms": 80.36,
+        "std_ms": 5.76,
+        "fps": 12.4
+      },
+      "YOLO11s_CPU": {
+        "mean_ms": 201.85,
+        "std_ms": 9.58,
+        "fps": 5.0
+      },
+      "YOLO11n_GPU": {
+        "mean_ms": 31.39,
+        "std_ms": 3.46,
+        "fps": 31.9
+      },
+      "YOLO11s_GPU": {
+        "mean_ms": 51.64,
+        "std_ms": 2.32,
+        "fps": 19.4
+      }
+    },
+    "conf_sweep": {
+      "YOLO11n_conf0.05": {
+        "detected_mean": 44.85,
+        "mae": 13.7,
+        "corr": 0.8393,
+        "precision": 0.57,
+        "recall": 0.821
+      },
+      "YOLO11n_conf0.1": {
+        "detected_mean": 33.39,
+        "mae": 3.48,
+        "corr": 0.8675,
+        "precision": 0.706,
+        "recall": 0.756
+      },
+      "YOLO11n_conf0.15": {
+        "detected_mean": 28.45,
+        "mae": 3.45,
+        "corr": 0.8835,
+        "precision": 0.786,
+        "recall": 0.718
+      },
+      "YOLO11n_conf0.2": {
+        "detected_mean": 25.48,
+        "mae": 5.73,
+        "corr": 0.8851,
+        "precision": 0.842,
+        "recall": 0.689
+      },
+      "YOLO11n_conf0.25": {
+        "detected_mean": 23.58,
+        "mae": 7.58,
+        "corr": 0.8871,
+        "precision": 0.879,
+        "recall": 0.665
+      },
+      "YOLO11n_conf0.35": {
+        "detected_mean": 20.88,
+        "mae": 10.28,
+        "corr": 0.8753,
+        "precision": 0.924,
+        "recall": 0.619
+      },
+      "YOLO11s_conf0.05": {
+        "detected_mean": 45.97,
+        "mae": 14.82,
+        "corr": 0.7888,
+        "precision": 0.563,
+        "recall": 0.831
+      },
+      "YOLO11s_conf0.1": {
+        "detected_mean": 35.76,
+        "mae": 5.02,
+        "corr": 0.8442,
+        "precision": 0.679,
+        "recall": 0.779
+      },
+      "YOLO11s_conf0.15": {
+        "detected_mean": 31.18,
+        "mae": 2.78,
+        "corr": 0.8667,
+        "precision": 0.744,
+        "recall": 0.745
+      },
+      "YOLO11s_conf0.2": {
+        "detected_mean": 28.16,
+        "mae": 3.54,
+        "corr": 0.8801,
+        "precision": 0.796,
+        "recall": 0.719
+      },
+      "YOLO11s_conf0.25": {
+        "detected_mean": 25.97,
+        "mae": 5.28,
+        "corr": 0.8828,
+        "precision": 0.838,
+        "recall": 0.698
+      },
+      "YOLO11s_conf0.35": {
+        "detected_mean": 22.83,
+        "mae": 8.33,
+        "corr": 0.8811,
+        "precision": 0.897,
+        "recall": 0.657
+      }
+    }
+  }
+}
