@@ -4,8 +4,11 @@
   사진 폴더(Mall 데이터셋)로 비교 영상 만들기 : python src/crowd_demo.py --out outputs/crowd_demo.mp4
   웹캠으로 비교하며 보기(q 키로 종료)          : python src/crowd_demo.py --source webcam --show --beep --low 2 --high 4
   웹캠 실시간 모드(최적화 모델만, 가장 빠름)   : python src/crowd_demo.py --source webcam --show --beep --fast --low 2 --high 4
+  입력 1280으로 더 많이 찾기(느려짐)           : python src/crowd_demo.py --imgsz 1280 --conf 0.15 --low <여유 기준> --high <혼잡 기준>
+    (입력을 키우면 센 사람 수가 늘어나므로 --low, --high 도 다시 정해야 한다. 기본값 14, 17 은 입력 640 용이다)
 """
 import argparse
+import shutil
 import time
 from collections import deque
 from pathlib import Path
@@ -23,6 +26,7 @@ p.add_argument("--camera", type=int, default=0)  # 웹캠 번호 (source=webcam 
 p.add_argument("--out", default=None)  # 결과 영상을 저장할 경로. 안 주면 저장하지 않는다 (카메라 영상 보호)
 p.add_argument("--show", action="store_true")  # 화면 창으로 실시간 표시 (q 키로 종료)
 p.add_argument("--beep", action="store_true")  # 혼잡 단계로 바뀔 때 경고음 (Windows)
+p.add_argument("--imgsz", type=int, default=640)  # 모델 입력 크기. 1280 으로 키우면 작은 사람을 더 찾지만 느려진다 (기본 640)
 p.add_argument("--device", default="intel:gpu")  # 최적화 모델 장치 (intel:cpu / intel:gpu). INT8 은 NPU 에서 정확도가 떨어져 권장하지 않음
 p.add_argument("--width", type=int, default=640)  # 입력 프레임이 이보다 넓으면 이 가로 크기로 줄인다 (Mall·웹캠은 640이라 그대로)
 p.add_argument("--snapshot", default=None)  # 마지막 프레임의 결과 화면을 이미지(PNG)로 저장한다 (README 화면용)
@@ -33,11 +37,24 @@ p.add_argument("--high", type=int, default=17)  # 이 값 초과면 '혼잡', �
 p.add_argument("--conf", type=float, default=0.35)  # 이 확신도 미만의 탐지는 버림
 args = p.parse_args()
 
-# 두 모델: 왼쪽은 원본(CPU), 오른쪽은 최적화(OpenVINO INT8)
+def optimized_model_path():
+    """최적화 모델 폴더. 입력 640 은 INT8 모델, 그 외(예: 1280)는 FP16 모델 (없으면 변환해서 만든다)."""
+    if args.imgsz == 640:
+        return MODELS / "yolo11n_int8_openvino_model", "OpenVINO INT8"
+    target = MODELS / f"yolo11n_fp16_{args.imgsz}_openvino_model"
+    if not target.exists():
+        print(f"입력 {args.imgsz}용 모델이 없어서 변환합니다 (처음 한 번, 1분 안팎)...", flush=True)
+        out = Path(YOLO(str(MODELS / "yolo11n.pt")).export(format="openvino", quantize=16, imgsz=args.imgsz))
+        if out.resolve() != target.resolve():
+            shutil.move(str(out), str(target))
+    return target, f"OpenVINO FP16 {args.imgsz}"
+
+
+opt_path, opt_name = optimized_model_path()
+# 두 모델: 왼쪽은 원본(CPU), 오른쪽은 최적화(OpenVINO). 둘 다 같은 입력 크기(--imgsz)로 돌린다.
 panels = [
     ("PyTorch (original)", YOLO(str(MODELS / "yolo11n.pt")), "cpu"),
-    (f"OpenVINO INT8 ({args.device.split(':')[-1].upper()})",
-     YOLO(str(MODELS / "yolo11n_int8_openvino_model"), task="detect"), args.device),
+    (f"{opt_name} ({args.device.split(':')[-1].upper()})", YOLO(str(opt_path), task="detect"), args.device),
 ]
 
 if args.fast:
@@ -87,8 +104,9 @@ def frame_source():
     else:
         for f in sorted(Path(args.frames).glob("*.jpg")):
             img = cv2.imread(str(f))
-            if img.shape[1] > args.width:  # 너무 큰 사진은 줄여서 글자와 박스가 알맞은 크기로 보이게 한다
-                img = cv2.resize(img, (args.width, round(img.shape[0] * args.width / img.shape[1])))
+            max_w = max(args.width, args.imgsz)  # 입력을 키웠을 때(예: 1280) 사진을 먼저 줄여 버리지 않게 한다
+            if img.shape[1] > max_w:  # 너무 큰 사진은 줄여서 글자와 박스가 알맞은 크기로 보이게 한다
+                img = cv2.resize(img, (max_w, round(img.shape[0] * max_w / img.shape[1])))
             yield img
 
 
@@ -117,7 +135,7 @@ for i, frame in enumerate(frame_source()):
     tiles = []
     for k, (title, model, dev) in enumerate(panels):
         img = frame.copy()  # 두 모델이 서로의 그림에 영향을 주지 않게 복사본을 쓴다
-        r = model.predict(img, device=dev, imgsz=640, conf=args.conf, classes=[0], verbose=False)[0]  # classes=[0]: 사람만
+        r = model.predict(img, device=dev, imgsz=args.imgsz, conf=args.conf, classes=[0], verbose=False)[0]  # classes=[0]: 사람만
         hist[k].append(r.speed["preprocess"] + r.speed["inference"] + r.speed["postprocess"])  # 전체 처리 시간(ms)
         tile, n = draw(img, title, r.boxes.xyxy.cpu().numpy(), hist[k])
         counts[k].append(n)
