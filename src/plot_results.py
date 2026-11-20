@@ -55,7 +55,7 @@ for j, dev in enumerate(["CPU", "GPU", "NPU"]):
         ax.text(x, y + e + 2.5, f"{y:.0f}", ha="center", va="bottom", fontsize=9, color=INK)  # 오차 막대 위에 값 표시
 ax.set_xticks(range(len(groups)), labels)
 ax.set_ylabel("초당 처리 장수 (FPS, 클수록 빠름)")
-ax.set_title("YOLO11n 속도 비교: 모델 형식 × 장치 (5회 평균, 가는 선=흔들림 범위)", loc="left", fontsize=13, fontweight="bold", pad=34)
+ax.set_title("YOLO11n 모델 계산 속도: 형식 × 장치 (5라운드 평균, 가는 선=흔들림 범위)", loc="left", fontsize=13, fontweight="bold", pad=34)
 ax.legend(frameon=False, loc="lower left", bbox_to_anchor=(0, 1.0), ncol=3)  # 범례를 그래프 위쪽 바깥에 둬서 막대와 안 겹치게
 style(ax)
 fig.tight_layout()
@@ -84,3 +84,25 @@ fig.suptitle("CPU에서 원본 대비 OpenVINO 최적화 효과", x=0.01, ha="le
 fig.tight_layout()
 fig.savefig(OUT / "cpu_tradeoff.png", facecolor="white")
 print("저장 완료:", OUT / "fps_by_device.png", OUT / "cpu_tradeoff.png")
+
+# ---- 그래프 3: 장치별 정확도 (FP16으로 계산해도, INT8로 압축해도 정확도가 유지되는지) ----
+fig, ax = plt.subplots(figsize=(10, 5.2), dpi=150)
+for j, dev in enumerate(["CPU", "GPU", "NPU"]):
+    xs, ys = [], []
+    for i, g in enumerate(groups[1:]):  # OpenVINO 3종만 (PyTorch는 CPU 한 가지라 제외)
+        v = get(g, dev, "map50_95")
+        if v is not None:
+            xs.append(i + (j - 1) * w)
+            ys.append(v)
+    ax.bar(xs, ys, width=w - 0.03, color=COLOR[dev], label={"CPU": "CPU", "GPU": "내장 그래픽(GPU)", "NPU": "NPU"}[dev])
+    for x_, y_ in zip(xs, ys):
+        ax.text(x_, y_ + 0.008, f"{y_:.3f}", ha="center", va="bottom", fontsize=9, color=INK)
+ax.set_xticks(range(3), labels[1:])
+ax.set_ylabel("정확도 (mAP50-95, 클수록 정확)")
+ax.set_ylim(0, 0.62)
+ax.set_title("장치별 정확도 비교 (coco128): NPU의 INT8만 크게 떨어짐", loc="left", fontsize=13, fontweight="bold", pad=34)
+ax.legend(frameon=False, loc="lower left", bbox_to_anchor=(0, 1.0), ncol=3)
+style(ax)
+fig.tight_layout()
+fig.savefig(OUT / "map_by_device.png", facecolor="white")
+print("저장 완료:", OUT / "map_by_device.png")
