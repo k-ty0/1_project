@@ -2,10 +2,13 @@
 import collections
 import numpy as np
 import openvino as ov
+from pathlib import Path
+
+ROOT = Path(__file__).resolve().parent.parent  # 프로젝트 폴더
 
 core = ov.Core()
 x = np.random.rand(1, 3, 640, 640).astype(np.float32)
-M = "D:/1_project/models/yolo11n_{}_openvino_model/yolo11n.xml"
+M = str(ROOT / "models" / "yolo11n_{}_openvino_model" / "yolo11n.xml")
 
 def profile(dev, prec):
     c = core.compile_model(M.format(prec), dev, {"PERF_COUNT": True, "PERFORMANCE_HINT": "LATENCY"})

@@ -2,10 +2,13 @@
 import statistics, time
 import numpy as np
 import openvino as ov
+from pathlib import Path
+
+ROOT = Path(__file__).resolve().parent.parent  # 프로젝트 폴더
 
 core = ov.Core()
 x = np.random.rand(1, 3, 640, 640).astype(np.float32)
-xml = "D:/1_project/models/yolo11n_fp32_openvino_model/yolo11n.xml"
+xml = str(ROOT / "models" / "yolo11n_fp32_openvino_model" / "yolo11n.xml")
 print("GPU name:", core.get_property("GPU", "FULL_DEVICE_NAME"))
 print("NPU name:", core.get_property("NPU", "FULL_DEVICE_NAME"))
 print("GPU supported precisions:", core.get_property("GPU", "OPTIMIZATION_CAPABILITIES"))
