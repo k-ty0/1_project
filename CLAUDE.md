@@ -7,7 +7,7 @@
 
 ## 개발 환경
 - Windows 11, Python 3.12, Intel Core Ultra 5 225H (CPU, 내장 그래픽, NPU 사용 가능)
-- 가상환경은 `.venv` 폴더를 사용한다. 파이썬 실행은 `.venv\Scripts\python.exe`로 한다.
+- 가상환경은 `C:\Users\lenovo\venvs\yolo-openvino`에 있다. (D: 드라이브에서는 가상환경 생성이 멈춰서 C:에 만들었다.) 파이썬 실행은 `C:\Users\lenovo\venvs\yolo-openvino\Scripts\python.exe`로 한다.
 - 주요 라이브러리: ultralytics, openvino, nncf, matplotlib
 
 ## 작업 규칙

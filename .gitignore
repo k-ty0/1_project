@@ -11,6 +11,9 @@ __pycache__/
 *_openvino_model/
 models/
 
+# 내려받은 데이터셋 (실제 사람이 찍힌 사진, 연구용 라이선스라 재배포하지 않음)
+data/
+
 # 개인 영상·촬영본 (개인정보 보호)
 videos/
 *.mp4

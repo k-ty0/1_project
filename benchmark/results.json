@@ -1,0 +1,86 @@
+[
+  {
+    "model": "PyTorch",
+    "device": "CPU",
+    "size_mb": 5.6,
+    "mean_ms": 27.3,
+    "p95_ms": 44.72,
+    "fps": 36.6,
+    "map50_95": 0.5076
+  },
+  {
+    "model": "OpenVINO-FP32",
+    "device": "CPU",
+    "size_mb": 10.9,
+    "mean_ms": 16.85,
+    "p95_ms": 18.41,
+    "fps": 59.4,
+    "map50_95": 0.5052
+  },
+  {
+    "model": "OpenVINO-FP32",
+    "device": "GPU",
+    "size_mb": 10.9,
+    "mean_ms": 5.88,
+    "p95_ms": 10.97,
+    "fps": 170.1
+  },
+  {
+    "model": "OpenVINO-FP32",
+    "device": "NPU",
+    "size_mb": 10.9,
+    "mean_ms": 11.25,
+    "p95_ms": 12.66,
+    "fps": 88.9
+  },
+  {
+    "model": "OpenVINO-FP16",
+    "device": "CPU",
+    "size_mb": 5.7,
+    "mean_ms": 15.98,
+    "p95_ms": 16.81,
+    "fps": 62.6,
+    "map50_95": 0.5058
+  },
+  {
+    "model": "OpenVINO-FP16",
+    "device": "GPU",
+    "size_mb": 5.7,
+    "mean_ms": 6.14,
+    "p95_ms": 12.35,
+    "fps": 162.9
+  },
+  {
+    "model": "OpenVINO-FP16",
+    "device": "NPU",
+    "size_mb": 5.7,
+    "mean_ms": 11.52,
+    "p95_ms": 13.65,
+    "fps": 86.8
+  },
+  {
+    "model": "OpenVINO-INT8",
+    "device": "CPU",
+    "size_mb": 3.4,
+    "mean_ms": 10.08,
+    "p95_ms": 11.26,
+    "fps": 99.2,
+    "map50_95": 0.501
+  },
+  {
+    "model": "OpenVINO-INT8",
+    "device": "GPU",
+    "size_mb": 3.4,
+    "mean_ms": 6.23,
+    "p95_ms": 12.58,
+    "fps": 160.4
+  },
+  {
+    "model": "OpenVINO-INT8",
+    "device": "NPU",
+    "size_mb": 3.4,
+    "mean_ms": 13.54,
+    "p95_ms": 16.39,
+    "fps": 73.8
+  }
+]

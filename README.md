@@ -25,6 +25,15 @@ YOLO로 영상 속 사람 수를 세어 혼잡도를 알려 주고, **OpenVINO �
 
 측정 지표: FPS(1초에 처리하는 프레임 수), 지연시간(ms), 정확도(mAP), 모델 파일 크기
 
+## 데이터셋 출처
+
+데모는 **Mall 데이터셋**(쇼핑몰 CCTV 영상 프레임 2,000장)으로 진행합니다.
+
+- 출처: [Mall Dataset - Crowd Counting Dataset (홍콩중문대 Chen Change Loy 연구실)](https://personal.ie.cuhk.edu.hk/~ccloy/downloads_mall_dataset.html)
+- 이용 조건: **연구 목적 전용이며 상업적 이용은 금지**됩니다. 이 프로젝트는 비상업 개인 학습·포트폴리오 용도입니다.
+- 이 저장소에는 데이터셋 사진을 포함하지 않았습니다. (실제 사람이 찍혀 있고 재배포 조건이 있어서) 직접 위 링크에서 내려받아 `data/` 폴더에 두세요.
+- 인용: 데이터셋 페이지에 안내된 논문(C. C. Loy, K. Chen, S. Gong, T. Xiang 등)을 참고하세요.
+
 ## 용어 설명
 
 - **YOLO**: 이미지에서 물체를 한 번에 찾아내는 빠른 AI 모델
