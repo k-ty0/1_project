@@ -24,6 +24,8 @@ p.add_argument("--out", default=None)  # 결과 영상을 저장할 경로. 안 
 p.add_argument("--show", action="store_true")  # 화면 창으로 실시간 표시 (q 키로 종료)
 p.add_argument("--beep", action="store_true")  # 혼잡 단계로 바뀔 때 경고음 (Windows)
 p.add_argument("--device", default="intel:gpu")  # 최적화 모델 장치 (intel:cpu / intel:gpu). INT8 은 NPU 에서 정확도가 떨어져 권장하지 않음
+p.add_argument("--width", type=int, default=640)  # 입력 프레임이 이보다 넓으면 이 가로 크기로 줄인다 (Mall·웹캠은 640이라 그대로)
+p.add_argument("--snapshot", default=None)  # 마지막 프레임의 결과 화면을 이미지(PNG)로 저장한다 (README 화면용)
 p.add_argument("--fast", action="store_true")  # 최적화 모델만 돌리는 실시간 모드 (원본과 비교하지 않음)
 p.add_argument("--limit", type=int, default=0)  # 앞에서 몇 프레임만 쓸지 (0이면 전부)
 p.add_argument("--low", type=int, default=14)  # 이 값 미만이면 '여유' (기본값은 Mall 영상에 맞춘 값, 웹캠은 직접 지정)
@@ -84,7 +86,10 @@ def frame_source():
             cap.release()  # 카메라를 반드시 놓아준다
     else:
         for f in sorted(Path(args.frames).glob("*.jpg")):
-            yield cv2.imread(str(f))
+            img = cv2.imread(str(f))
+            if img.shape[1] > args.width:  # 너무 큰 사진은 줄여서 글자와 박스가 알맞은 크기로 보이게 한다
+                img = cv2.resize(img, (args.width, round(img.shape[0] * args.width / img.shape[1])))
+            yield img
 
 
 def beep():
@@ -102,6 +107,7 @@ writer = None
 hist = [deque(maxlen=15) for _ in panels]  # 패널별 최근 15프레임의 처리 시간
 counts = [[] for _ in panels]
 prev_level = None
+last_both = None
 t_start = time.perf_counter()
 n_frames = 0
 
@@ -123,6 +129,7 @@ for i, frame in enumerate(frame_source()):
         beep()
     prev_level = lv
     both = cv2.hconcat(tiles)  # 왼쪽 + 오른쪽 이어 붙이기
+    last_both = both  # 마지막으로 만든 결과 화면 (--snapshot 용)
     if args.out:
         if writer is None:
             writer = cv2.VideoWriter(args.out, cv2.VideoWriter_fourcc(*"mp4v"), 10, (both.shape[1], both.shape[0]))
@@ -134,6 +141,12 @@ for i, frame in enumerate(frame_source()):
     if i % 100 == 0:
         print(f"{i} 프레임 처리", flush=True)
 
+if args.snapshot and last_both is not None:
+    # 마지막 프레임의 결과 화면을 이미지로 저장한다. 같은 사진을 여러 번(--limit) 처리하면 첫 처리의 준비 시간이
+    # FPS에서 빠져 실제 속도가 표시된다.
+    Path(args.snapshot).parent.mkdir(parents=True, exist_ok=True)
+    cv2.imwrite(args.snapshot, last_both)
+    print("스냅샷 저장:", args.snapshot, f"(사람 수: {[c[-1] for c in counts]})")
 if writer:
     writer.release()
 if args.show:
