@@ -40,18 +40,22 @@ labels = ["PyTorch\n(원본)", "OpenVINO\nFP32", "OpenVINO\nFP16", "OpenVINO\nIN
 fig, ax = plt.subplots(figsize=(10, 5.2), dpi=150)
 w = 0.26
 for j, dev in enumerate(["CPU", "GPU", "NPU"]):
-    xs, ys = [], []
+    xs, ys, es = [], [], []
     for i, g in enumerate(groups):
         v = get(g, dev, "fps")
         if v is not None:
             xs.append(i + (j - 1) * w)
             ys.append(v)
-    bars = ax.bar(xs, ys, width=w - 0.03, color=COLOR[dev], label={"CPU": "CPU", "GPU": "내장 그래픽(GPU)", "NPU": "NPU"}[dev])
-    for x, y in zip(xs, ys):
-        ax.text(x, y + 2.5, f"{y:.0f}", ha="center", va="bottom", fontsize=9, color=INK)
+            es.append(get(g, dev, "fps_std") or 0)  # 5회 반복의 흔들림(표준편차)
+    # yerr: 막대 위의 가는 선은 5회 반복 측정의 흔들림 범위
+    ax.bar(xs, ys, width=w - 0.03, color=COLOR[dev], yerr=es,
+           error_kw=dict(ecolor=INK, elinewidth=1, capsize=3),
+           label={"CPU": "CPU", "GPU": "내장 그래픽(GPU)", "NPU": "NPU"}[dev])
+    for x, y, e in zip(xs, ys, es):
+        ax.text(x, y + e + 2.5, f"{y:.0f}", ha="center", va="bottom", fontsize=9, color=INK)  # 오차 막대 위에 값 표시
 ax.set_xticks(range(len(groups)), labels)
 ax.set_ylabel("초당 처리 장수 (FPS, 클수록 빠름)")
-ax.set_title("YOLO11n 속도 비교: 모델 형식 × 장치", loc="left", fontsize=13, fontweight="bold", pad=34)
+ax.set_title("YOLO11n 속도 비교: 모델 형식 × 장치 (5회 평균, 가는 선=흔들림 범위)", loc="left", fontsize=13, fontweight="bold", pad=34)
 ax.legend(frameon=False, loc="lower left", bbox_to_anchor=(0, 1.0), ncol=3)  # 범례를 그래프 위쪽 바깥에 둬서 막대와 안 겹치게
 style(ax)
 fig.tight_layout()
@@ -66,12 +70,15 @@ panels = [("fps", "속도 (FPS, 클수록 빠름)", "{:.0f}"),
 fig, axes = plt.subplots(1, 3, figsize=(13, 4.6), dpi=150)
 for ax, (key, title, fmt) in zip(axes, panels):
     vals = [get(g, "CPU", key) for g, _ in cpu]
-    bars = ax.bar(range(4), vals, width=0.6, color=COLOR["CPU"])
-    for b, v in zip(bars, vals):
-        ax.text(b.get_x() + b.get_width() / 2, v * 1.02, fmt.format(v), ha="center", va="bottom", fontsize=9, color=INK)
+    errs = [get(g, "CPU", "fps_std") or 0 for g, _ in cpu] if key == "fps" else [0] * 4  # 속도만 오차 막대 표시
+    bars = ax.bar(range(4), vals, width=0.6, color=COLOR["CPU"],
+                  yerr=errs if key == "fps" else None,  # 흔들림 값이 있는 속도 그래프에만 오차 막대
+                  error_kw=dict(ecolor=INK, elinewidth=1, capsize=3))
+    for b, v, e in zip(bars, vals, errs):
+        ax.text(b.get_x() + b.get_width() / 2, (v + e) * 1.02, fmt.format(v), ha="center", va="bottom", fontsize=9, color=INK)
     ax.set_xticks(range(4), [l.replace("\n", " ").replace("OpenVINO ", "OV ") for _, l in cpu], rotation=20, ha="right", fontsize=8)
     ax.set_title(title, loc="left", fontsize=10.5, fontweight="bold")
-    ax.set_ylim(0, max(vals) * 1.15)
+    ax.set_ylim(0, (max(vals) + max(errs)) * 1.15)
     style(ax)
 fig.suptitle("CPU에서 원본 대비 OpenVINO 최적화 효과", x=0.01, ha="left", fontsize=13, fontweight="bold")
 fig.tight_layout()
